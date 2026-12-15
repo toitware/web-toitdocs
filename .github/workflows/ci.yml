@@ -11,6 +11,11 @@ on:
         required: false
         default: false
         type: boolean
+      build-only:
+        description: 'Build and test without publishing to Cloudflare Pages'
+        required: false
+        default: false
+        type: boolean
       toit-version:
         description: 'The version of the Toit documentation to fetch'
         required: false
@@ -156,7 +161,9 @@ jobs:
           echo "TOITLANG_RUN_ID=${{ github.event.inputs.toitlang-run-id }}" >> $GITHUB_ENV
 
       - name: Align libs-dev production branch
-        if: github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch'
+        if: |
+          inputs.build-only != true &&
+          (github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch')
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -177,13 +184,14 @@ jobs:
           fi
 
       - name: Publish to Cloudflare Pages
-        if: github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch'
-        uses: cloudflare/pages-action@v1
+        if: |
+          inputs.build-only != true &&
+          (github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch')
+        uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          projectName: libs-dev
-          directory: ${{ env.BUILD_DIR }}
+          command: pages deploy ${{ env.BUILD_DIR }} --project-name=libs-dev --branch=${{ github.ref_name }}
 
       - name: Upload release artifacts
         if: |
@@ -198,8 +206,9 @@ jobs:
 
   deploy:
     if: |
-      github.event.inputs.deploy == 'true' ||
-      github.event_name == 'release' && !github.event.release.prerelease
+      inputs.build-only != true &&
+      (inputs.deploy == true ||
+       (github.event_name == 'release' && !github.event.release.prerelease))
 
     # Only deploy if all tests passed.
     needs: [ci]
@@ -219,10 +228,26 @@ jobs:
           tar x -zf static-site.tar.gz
           rm static-site.tar.gz
 
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Read libs production branch
+        id: libs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          URL="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/libs"
+          PROJECT=$(curl --fail --silent --show-error "$URL" \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN")
+          BRANCH=$(jq -er 'select(.success == true) | .result.production_branch | select(type == "string" and length > 0)' <<< "$PROJECT")
+          git check-ref-format "refs/heads/$BRANCH"
+          echo "production_branch=$BRANCH" >> "$GITHUB_OUTPUT"
+
       - name: Publish to Cloudflare Pages
-        uses: cloudflare/pages-action@v1
+        uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          projectName: libs
-          directory: build
+          command: pages deploy build --project-name=libs --branch=${{ steps.libs.outputs.production_branch }}
