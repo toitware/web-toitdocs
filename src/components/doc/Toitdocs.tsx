@@ -76,13 +76,13 @@ function StatementItemized(props: {
 }): JSX.Element {
   return (
     <ul>
-      {props.itemized.items.map((item: DocStatementItem) =>
-        item.statements.map((statement, index) => (
-          <li key={index}>
-            <Statement statement={statement} />
-          </li>
-        ))
-      )}
+      {props.itemized.items.map((item: DocStatementItem, index: number) => (
+        <li key={index}>
+          {item.statements.map((statement, statementIndex) => (
+            <Statement key={statementIndex} statement={statement} />
+          ))}
+        </li>
+      ))}
     </ul>
   );
 }
@@ -165,7 +165,7 @@ function Section(props: { section: DocSection }): JSX.Element {
   const { classes } = useStyles();
   let level = props.section.level;
   if (level > 2) level = 2;
-  const variant = ("h" + (props.section.level + 4)) as Variant;
+  const variant = ("h" + (level + 4)) as Variant;
   return (
     <>
       <Typography variant={variant} className={classes.sectionTitle}>
