@@ -142,6 +142,7 @@ function SearchViewInner(props: SearchProps): JSX.Element {
           results={[
             ...state.classes,
             ...state.interfaces,
+            ...state.mixins,
             ...state.functions,
             ...state.methods,
             ...state.libraries,
