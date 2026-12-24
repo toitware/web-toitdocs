@@ -10,12 +10,7 @@ import {
   Method,
   Shape,
 } from "../model/model";
-import {
-  ClassMemberRef,
-  LinkRef,
-  TopLevelItemRef,
-  TopLevelRef,
-} from "../model/reference";
+import { LinkRef, TopLevelItemRef, TopLevelRef } from "../model/reference";
 
 export function libraryFrom(
   libraryName: string,
@@ -54,55 +49,6 @@ export function classFrom(
     library?.mixins[className] ||
     library?.exportedMixins[className]
   );
-}
-
-export function libraryFromRef(
-  rootLibraries: Libraries,
-  ref: TopLevelRef
-): Library | undefined {
-  return libraryFrom(ref.path.join("/"), rootLibraries);
-}
-
-export function classFromRef(
-  rootLibraries: Libraries,
-  ref: TopLevelItemRef
-): Class | undefined {
-  const library = libraryFromRef(rootLibraries, ref.libraryRef);
-  if (!library || ref.offset === undefined) {
-    return undefined;
-  }
-
-  return (
-    Object.values(library.classes)[ref.offset] ||
-    Object.values(library.exportedClasses)[ref.offset] ||
-    Object.values(library.interfaces)[ref.offset] ||
-    Object.values(library.exportedInterfaces)[ref.offset] ||
-    Object.values(library.mixins)[ref.offset] ||
-    Object.values(library.exportedMixins)[ref.offset]
-  );
-}
-
-export function functionFromRef(
-  rootLibraries: Libraries,
-  ref: TopLevelItemRef
-): Function | undefined {
-  const library = libraryFromRef(rootLibraries, ref.libraryRef);
-  if (!library || ref.offset === undefined) {
-    return undefined;
-  }
-
-  return library.functions[ref.offset] || library.exportedFunctions[ref.offset];
-}
-
-export function methodFromRef(
-  rootLibraries: Libraries,
-  ref: ClassMemberRef
-): Method | undefined {
-  const klass = classFromRef(rootLibraries, ref.classRef);
-  if (!klass || ref.offset === undefined) {
-    return undefined;
-  }
-  return klass.methods[ref.offset] || klass.statics[ref.offset];
 }
 
 // URL related functions
@@ -149,30 +95,16 @@ export function libraryUrlFromRef(ref: TopLevelRef): string {
   return libraryUrl(ref.baseUrl, ref.path);
 }
 
-export function functionUrlFromRef(
-  rootLibraries: Libraries,
-  ref: TopLevelItemRef
-): string {
-  const fhunction = functionFromRef(rootLibraries, ref);
-  if (!fhunction) {
-    return "/";
-  }
+export function functionUrl(fhunction: Function): string {
   return globalUrl(
-    libraryUrlFromRef(ref.libraryRef),
+    libraryUrlFromRef(fhunction.id.libraryRef),
     getFunctionId(fhunction.name, fhunction.shape)
   );
 }
 
-export function methodUrlFromRef(
-  rootLibraries: Libraries,
-  ref: ClassMemberRef
-): string {
-  const method = methodFromRef(rootLibraries, ref);
-  if (!method) {
-    return "/";
-  }
+export function methodUrl(method: Method): string {
   return memberUrl(
-    classUrlFromRef(ref.classRef),
+    classUrlFromRef(method.id.classRef),
     getFunctionId(method.name, method.shape)
   );
 }
