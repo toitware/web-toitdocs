@@ -4,9 +4,9 @@
 
 import {
   classUrlFromRef,
-  functionUrlFromRef,
+  functionUrl,
   libraryUrlFromRef,
-  methodUrlFromRef,
+  methodUrl,
 } from "../misc/util";
 import {
   Class,
@@ -49,7 +49,6 @@ function parametersString(parameters: Parameter[]): string {
 }
 
 function flattenMethod(
-  libraries: Libraries,
   method: Method,
   result: SearchableModel
 ): void {
@@ -58,13 +57,12 @@ function flattenMethod(
     ref: method.id,
     className: method.id.classRef.name,
     parameters: parametersString(method.parameters),
-    url: methodUrlFromRef(libraries, method.id),
+    url: methodUrl(method),
     type: "method",
   });
 }
 
 function flattenFunction(
-  libraries: Libraries,
   fhunction: Function,
   result: SearchableModel
 ): void {
@@ -72,13 +70,12 @@ function flattenFunction(
     name: fhunction.name,
     ref: fhunction.id,
     parameters: parametersString(fhunction.parameters),
-    url: functionUrlFromRef(libraries, fhunction.id),
+    url: functionUrl(fhunction),
     type: "function",
   });
 }
 
 function flattenClass(
-  libraries: Libraries,
   klass: Class,
   result: SearchableModel
 ): void {
@@ -91,11 +88,10 @@ function flattenClass(
 
   klass.statics
     .concat(klass.methods)
-    .forEach((m) => flattenMethod(libraries, m, result));
+    .forEach((m) => flattenMethod(m, result));
 }
 
 function flattenInterface(
-  libraries: Libraries,
   inter: Class,
   result: SearchableModel
 ): void {
@@ -108,11 +104,10 @@ function flattenInterface(
 
   inter.statics
     .concat(inter.methods)
-    .forEach((m) => flattenMethod(libraries, m, result));
+    .forEach((m) => flattenMethod(m, result));
 }
 
 function flattenMixin(
-  libraries: Libraries,
   mixin: Class,
   result: SearchableModel
 ): void {
@@ -125,11 +120,10 @@ function flattenMixin(
 
   mixin.statics
     .concat(mixin.methods)
-    .forEach((m) => flattenMethod(libraries, m, result));
+    .forEach((m) => flattenMethod(m, result));
 }
 
 function flattenLibrary(
-  libraries: Libraries,
   library: Library,
   result: SearchableModel
 ): void {
@@ -141,19 +135,19 @@ function flattenLibrary(
   });
 
   Object.values(library.libraries).forEach((m) =>
-    flattenLibrary(libraries, m, result)
+    flattenLibrary(m, result)
   );
   Object.values(library.interfaces).forEach((inter) =>
-    flattenInterface(libraries, inter, result)
+    flattenInterface(inter, result)
   );
   Object.values(library.mixins).forEach((mixin) =>
-    flattenMixin(libraries, mixin, result)
+    flattenMixin(mixin, result)
   );
   Object.values(library.classes).forEach((c) =>
-    flattenClass(libraries, c, result)
+    flattenClass(c, result)
   );
   Object.values(library.functions).forEach((f) =>
-    flattenFunction(libraries, f, result)
+    flattenFunction(f, result)
   );
 }
 
@@ -170,7 +164,7 @@ export function flatten(libraries: Libraries | undefined): SearchableModel {
     return result;
   }
 
-  Object.values(libraries).forEach((m) => flattenLibrary(libraries, m, result));
+  Object.values(libraries).forEach((m) => flattenLibrary(m, result));
   return result;
 }
 
