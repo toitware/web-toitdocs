@@ -146,6 +146,83 @@ describe("static documentation", () => {
     expect(page.body).toContain('href="/foo/class-Hidden_"');
   });
 
+  it("shows functions and globals of a module next to its directory", () => {
+    // A package with 'foo.toit', and a directory 'foo' with 'bar.toit'.
+    const none = { object_type: "reference", is_none: true };
+    const data = fixture();
+    const root = data.libraries.foo;
+    root.name = "root";
+    data.libraries = { root };
+    root.modules.foo.functions = [
+      { name: "add", parameters: [], return_type: none },
+    ] as unknown as typeof root.modules.foo.functions;
+    root.modules.foo.globals = [
+      { name: "LIMIT" },
+    ] as unknown as typeof root.modules.foo.globals;
+    const directory = fixture().libraries.foo;
+    directory.modules = { bar: { ...fixture().libraries.foo.modules.foo, name: "bar" } };
+    root.libraries = { foo: directory };
+    const page = renderer(data, "https://libs.toit.io/").render(
+      "/root/foo/library-summary"
+    );
+    expect(page.body).toContain("Public");
+    expect(page.body).toContain("add");
+    expect(page.body).toContain("LIMIT");
+  });
+
+  it("renders all statements of a list item in the same item", () => {
+    const paragraph = (text: string): object => ({
+      object_type: "statement_paragraph",
+      expressions: [{ object_type: "expression_text", text }],
+    });
+    const data = fixture();
+    data.libraries.foo.modules.foo.toitdoc = [
+      {
+        object_type: "section",
+        title: null,
+        level: 1,
+        statements: [
+          {
+            object_type: "statement_itemized",
+            items: [
+              {
+                object_type: "statement_item",
+                statements: [paragraph("first"), paragraph("more of first")],
+              },
+              { object_type: "statement_item", statements: [paragraph("second")] },
+            ],
+          },
+        ],
+      },
+    ] as unknown as typeof data.libraries.foo.modules.foo.toitdoc;
+    const { body } = renderer(data, "https://libs.toit.io/").render(
+      "/foo/library-summary"
+    );
+    const list = /<ul>.*?more of first.*?<\/ul>/.exec(body)![0];
+    expect(list.match(/<li>/g)).toHaveLength(2);
+  });
+
+  it("links to packages with pre-release versions", () => {
+    const data = fixture();
+    data.mode = "package";
+    data.packages_path = [".packages"];
+    data.package_names = { "github.com/example/bar": "bar" };
+    data.libraries.foo.modules.foo.classes[0].extends = {
+      object_type: "reference",
+      name: "Bar",
+      path: [
+        ".packages", "github.com", "example", "bar", "1.0.0-alpha.1", "src",
+        "bar.toit",
+      ],
+    };
+    const page = renderer(data, "https://pkg.toit.io/foo/docs/").render(
+      "/foo/class-Public"
+    );
+    expect(page.body).toContain(
+      "https://pkg.toit.io/github.com/example/bar@1.0.0-alpha.1/docs/bar/class-Bar"
+    );
+  });
+
   it("renders package links and canonicals under the deployment prefix", () => {
     const data = fixture();
     data.mode = "package";

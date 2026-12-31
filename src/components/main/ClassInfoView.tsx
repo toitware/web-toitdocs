@@ -90,7 +90,8 @@ export default class ClassInfoView extends Component<ClassInfoProps> {
           </div>
         )}
         {classInfo.toitdoc && <Toitdocs value={classInfo.toitdoc} />}
-        <ClassOverview klass={classInfo} />
+        {/* The key resets the selected tab when another class is shown. */}
+        <ClassOverview key={classUrlFromRef(classInfo.id)} klass={classInfo} />
         {classInfo.constructors.length > 0 && (
           <Functions
             functions={classInfo.constructors}

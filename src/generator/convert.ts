@@ -137,14 +137,14 @@ function buildPackageUrlAndPath(path: string[]): UrlAndPath {
   // The ID of the package is everything before the version number.
   // The version number is always prefixed by "src".
   // Note: a valid source can't have dots in the name. This means that anything of the form
-  // X.Y.Z can't be part of the source path.
+  // X.Y.Z (potentially followed by a pre-release or build) can't be part of the source path.
   let srcIndex = packagesPath!.length;
   while (true) {
     srcIndex = path.indexOf("src", srcIndex);
     if (srcIndex === -1) {
       break;
     }
-    if (srcIndex >= 1 && /^\d+\.\d+\.\d+$/.exec(path[srcIndex - 1])) {
+    if (srcIndex >= 1 && /^\d+\.\d+\.\d+([-+].*)?$/.exec(path[srcIndex - 1])) {
       break;
     }
     srcIndex++;
@@ -652,16 +652,16 @@ function mergeLibraries(library: Library, otherLibrary: Library): Library {
       ...library.exportedMixins,
       ...otherLibrary.exportedMixins,
     },
-    globals: { ...library.globals, ...otherLibrary.globals },
-    exportedGlobals: {
+    globals: [...library.globals, ...otherLibrary.globals],
+    exportedGlobals: [
       ...library.exportedGlobals,
       ...otherLibrary.exportedGlobals,
-    },
-    functions: { ...library.functions, ...otherLibrary.functions },
-    exportedFunctions: {
+    ],
+    functions: [...library.functions, ...otherLibrary.functions],
+    exportedFunctions: [
       ...library.exportedFunctions,
       ...otherLibrary.exportedFunctions,
-    },
+    ],
     // TODO(florian): we currently just pick the toitdoc of the first
     // library.
     toitdoc: library.toitdoc || otherLibrary.toitdoc,
